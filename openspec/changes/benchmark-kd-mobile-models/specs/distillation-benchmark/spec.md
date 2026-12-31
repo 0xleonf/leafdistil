@@ -21,11 +21,37 @@ System SHALL run MobileNet and MobileViT students across logits-only and feature
 - **THEN** it SHALL produce four student conditions: MobileNet/logits, MobileNet/feature-plus-logits, MobileViT/logits, and MobileViT/feature-plus-logits
 
 ### Requirement: DINOv2 teacher
-System SHALL support a frozen DINOv2 teacher and SHALL expose teacher checkpoint/model identifier, feature layer, preprocessing, and output dimension in configuration.
+System SHALL support a DINOv2 teacher trained for the target multi-class dataset, and SHALL expose pretrained model identifier, teacher checkpoint, feature layer, preprocessing, output dimension, and freeze policy in configuration.
+
+#### Scenario: Teacher checkpoint does not exist
+- **WHEN** no target-task teacher checkpoint is configured
+- **THEN** system SHALL provide a teacher-training workflow that loads pretrained DINOv2, adds a classifier for the dataset class count, trains on the training split, evaluates on the held-out split, and saves the best checkpoint
+
+#### Scenario: Teacher checkpoint exists
+- **WHEN** a valid target-task teacher checkpoint is configured
+- **THEN** system SHALL load it once and reuse it unchanged across every student and distillation condition
+
+### Requirement: Teacher training
+Teacher-training workflow SHALL use the same dataset split, class mapping, image size, normalization, seed, and evaluation metrics as student experiments. It SHALL support frozen-backbone classifier training and record teacher validation accuracy, macro-F1, per-class metrics, checkpoint path, model identifier, and class mapping.
+
+#### Scenario: Frozen teacher baseline
+- **WHEN** teacher training starts with freeze policy `backbone`
+- **THEN** DINOv2 backbone parameters SHALL receive no gradients and only the target classifier SHALL update
+
+#### Scenario: Teacher quality gate
+- **WHEN** teacher training completes
+- **THEN** system SHALL report teacher metrics before student distillation and SHALL prevent accidental use of an absent or incompatible checkpoint
 
 #### Scenario: Teacher inference
 - **WHEN** training batch is processed
 - **THEN** teacher parameters SHALL receive no gradients and teacher outputs SHALL be used only for configured distillation targets
+
+### Requirement: Teacher checkpoint contract
+Saved teacher checkpoint SHALL contain model state, pretrained model identifier, class names and ordering, input preprocessing, feature dimension, training configuration, seed, and validation metrics. Student workflow SHALL validate class count and class ordering before loading it.
+
+#### Scenario: Incompatible checkpoint
+- **WHEN** checkpoint class mapping differs from dataset class mapping
+- **THEN** system SHALL fail before training with an actionable compatibility error
 
 ### Requirement: Distillation losses
 Logits-only SHALL combine supervised cross-entropy with temperature-scaled softened teacher/student logits. Feature-plus-logits SHALL add a configured feature alignment loss after projection when feature dimensions differ.

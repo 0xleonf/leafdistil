@@ -12,6 +12,7 @@ from torch import nn
 from torch.utils.data import DataLoader, Dataset, Subset
 from torchvision import datasets, transforms
 import timm
+from datasets import load_dataset
 from transformers import AutoImageProcessor, AutoModel
 from sklearn.metrics import accuracy_score, f1_score, confusion_matrix, classification_report
 
@@ -31,11 +32,26 @@ class ManifestDataset(Dataset):
         r = self.df.iloc[i]; image = self.Image.open(self.root / str(r.path)).convert("RGB")
         return self.transform(image), self.class_to_idx[r.label]
 
+class HFDataset(Dataset):
+    def __init__(self, rows, transform, labels):
+        self.rows, self.transform, self.labels = rows, transform, labels
+    def __len__(self): return len(self.rows)
+    def __getitem__(self, i):
+        row = self.rows[i]; image = row["image"].convert("RGB")
+        return self.transform(image), int(row["label"] if isinstance(row["label"], (int, np.integer)) else self.labels[row["label"]])
+
 def loaders(cfg, seed):
     root = Path(cfg["data_root"]); size = cfg["image_size"]
     train_tf = transforms.Compose([transforms.Resize((size,size)), transforms.RandomHorizontalFlip(), transforms.ToTensor(), transforms.Normalize([.485,.456,.406],[.229,.224,.225])])
     eval_tf = transforms.Compose([transforms.Resize((size,size)), transforms.ToTensor(), transforms.Normalize([.485,.456,.406],[.229,.224,.225])])
-    if root.is_file():
+    if cfg.get("dataset_source") == "huggingface":
+        ds = load_dataset(cfg["dataset_id"], cfg.get("dataset_config"), split=cfg.get("dataset_split", "train"))
+        label_feature = ds.features["label"]
+        classes = list(label_feature.names) if hasattr(label_feature, "names") else sorted(set(ds["label"]))
+        ds = ds.shuffle(seed=seed); cut = int(len(ds) * (1-cfg["val_fraction"]))
+        train = HFDataset(ds.select(range(cut)), train_tf, classes)
+        valid = HFDataset(ds.select(range(cut, len(ds))), eval_tf, classes)
+    elif root.is_file():
         base = ManifestDataset(root, root.parent, train_tf); ev = ManifestDataset(root, root.parent, eval_tf)
         n = len(base); g = torch.Generator().manual_seed(seed); indices = torch.randperm(n, generator=g).tolist()
         cut = int(n * (1-cfg["val_fraction"])); tr, va = indices[:cut], indices[cut:]

@@ -1,6 +1,6 @@
 # Kaggle run
 
-1. Add dataset to Kaggle notebook. Set `data_root` in `config.json`.
+1. Enable Kaggle Internet. Dataset is configured as `raw` subset from Hugging Face.
 2. Install dependencies:
 
 ```python
@@ -13,7 +13,31 @@
 !python /kaggle/working/leafdistil/kaggle/train.py --config /kaggle/working/leafdistil/kaggle/config.json
 ```
 
+## Teacher workflow
+
+Train DINOv2 once before student distillation:
+
+```python
+!python /kaggle/working/leafdistil/kaggle/train_teacher.py --config /kaggle/working/leafdistil/kaggle/config.json
+```
+
+This freezes pretrained `facebook/dinov2-base`, trains a 4-class onion-disease
+head on the COLD `raw` subset, and saves:
+
+```text
+/kaggle/working/leafdistil/teacher/teacher.pt
+```
+
+Upload `teacher.pt` as a Kaggle dataset. Set `teacher_checkpoint` to its mounted
+path, then run `train.py`. Reuse this teacher checkpoint across every student
+and distillation method.
+
 For a GitHub clone, replace paths with repository paths. Expected default layout:
 `dataset/class_name/image.jpg`. For CSV input, CSV needs `path,label` columns.
+
+Current dataset: `rajutester233/COLD_onion_leaf_disease_classification`.
+It contains 815 raw images and 4 classes. `raw` is intentional: do not mix
+`augmented` rows into validation, because near-duplicate augmentation can leak
+information across splits.
 
 Outputs: `benchmark.csv`, `benchmark.json`, and per-run `best.pt` plus `metrics.json`.
