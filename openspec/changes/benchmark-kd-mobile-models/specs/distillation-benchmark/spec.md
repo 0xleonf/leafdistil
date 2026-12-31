@@ -13,6 +13,13 @@ System SHALL accept dataset root, train/validation/test split configuration, cla
 - **WHEN** user provides a Kaggle dataset with supported image-folder or manifest layout
 - **THEN** system SHALL load it without changing model, distillation, or benchmark logic
 
+### Requirement: Stratified cross-validation
+System SHALL support stratified 5-fold cross-validation for teacher and student evaluation. Each fold SHALL preserve class proportions as far as sample counts allow, use disjoint validation samples, and record fold-level and aggregate mean/std metrics.
+
+#### Scenario: Rare class evaluation
+- **WHEN** the dataset contains a class with 18 images
+- **THEN** every fold SHALL expose validation results for that class when mathematically possible, and aggregate macro-F1 SHALL include fold variability
+
 ### Requirement: Controlled experiment matrix
 System SHALL run MobileNet and MobileViT students across logits-only and feature-plus-logits distillation using identical data, seed, augmentation, optimizer budget, stopping rule, and evaluation protocol.
 
@@ -34,9 +41,15 @@ System SHALL support a DINOv2 teacher trained for the target multi-class dataset
 ### Requirement: Teacher training
 Teacher-training workflow SHALL use the same dataset split, class mapping, image size, normalization, seed, and evaluation metrics as student experiments. It SHALL support frozen-backbone classifier training and record teacher validation accuracy, macro-F1, per-class metrics, checkpoint path, model identifier, and class mapping.
 
+Teacher-training workflow SHALL support fine-tuning the final two DINOv2 transformer blocks with a separate backbone learning rate of `1e-5` and classifier learning rate of `1e-3`, while retaining frozen-backbone training as a baseline.
+
 #### Scenario: Frozen teacher baseline
 - **WHEN** teacher training starts with freeze policy `backbone`
 - **THEN** DINOv2 backbone parameters SHALL receive no gradients and only the target classifier SHALL update
+
+#### Scenario: Partial fine-tuning
+- **WHEN** freeze policy `last_two_blocks` is selected
+- **THEN** only the final two DINOv2 blocks and classifier SHALL receive gradients, with separate configured learning rates
 
 #### Scenario: Teacher quality gate
 - **WHEN** teacher training completes
@@ -61,6 +74,34 @@ Logits-only SHALL combine supervised cross-entropy with temperature-scaled softe
 - **THEN** no feature alignment loss SHALL affect optimization
 - **WHEN** user selects feature-plus-logits
 - **THEN** feature loss weight, layer, projection, and normalization SHALL be recorded in run metadata
+
+### Requirement: Imbalance handling
+Training SHALL support class-weighted cross-entropy and weighted sampling as configurable alternatives. Evaluation SHALL retain unweighted accuracy and macro-F1.
+
+#### Scenario: Rare purple-blotch class
+- **WHEN** weighted training is enabled
+- **THEN** rare-class samples SHALL receive higher training probability or loss weight without changing validation/test distribution
+
+### Requirement: Training augmentation
+Training transforms SHALL support horizontal and vertical flips, small rotations, brightness/contrast or equivalent lighting changes, and light random cropping. Validation transforms SHALL exclude random augmentation.
+
+#### Scenario: Symptom preservation
+- **WHEN** random crop is enabled
+- **THEN** crop scale SHALL remain configurable and conservative enough to avoid routinely removing disease symptoms
+
+### Requirement: Training budget and stopping
+Teacher and student workflows SHALL default to 30 epochs and support early stopping when validation macro-F1 fails to improve for 5–7 epochs. Best checkpoints SHALL be selected by validation macro-F1.
+
+#### Scenario: No improvement
+- **WHEN** macro-F1 does not improve for configured patience
+- **THEN** training SHALL stop and retain the best checkpoint and epoch metadata
+
+### Requirement: Resolution comparison
+System SHALL support 224×224 and 448×448 input resolutions as separate reproducible benchmark configurations, recording resolution and resource metrics for every run.
+
+#### Scenario: Small symptoms
+- **WHEN** 448×448 is selected
+- **THEN** model preprocessing, memory, latency, and throughput measurements SHALL use 448×448 consistently
 
 ### Requirement: Fair evaluation
 System SHALL evaluate every run on identical held-out data and report accuracy, macro-F1, per-class metrics, confusion matrix, cross-entropy, and parameter count.

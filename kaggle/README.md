@@ -21,12 +21,16 @@ Train DINOv2 once before student distillation:
 !python /kaggle/working/leafdistil/kaggle/train_teacher.py --config /kaggle/working/leafdistil/kaggle/config.json
 ```
 
-This freezes pretrained `facebook/dinov2-base`, trains a 4-class onion-disease
-head on the COLD `raw` subset, and saves:
+This fine-tunes the final two DINOv2 blocks with class-weighted loss, stratified
+5-fold validation, augmentation, 30-epoch maximum training, and early stopping.
+It saves:
 
 ```text
 /kaggle/working/leafdistil/teacher/teacher.pt
 ```
+
+Fold metrics are saved in `teacher_cv.json`. Config supports `224` and `448`
+resolution experiments by changing `image_size`.
 
 Upload `teacher.pt` as a Kaggle dataset. Set `teacher_checkpoint` to its mounted
 path, then run `train.py`. Reuse this teacher checkpoint across every student

@@ -6,11 +6,11 @@ Greenfield Kaggle-first PyTorch benchmark. Dataset adapter supports image folder
 
 ## Experiment matrix
 
-Use same student architecture family, input resolution, augmentation, splits, seed set, optimizer, epochs, early stopping, and checkpoint rule. Run supervised baselines when budget permits. Run four KD cells: MobileNet and MobileViT crossed with logits-only and feature-plus-logits.
+Use stratified 5-fold cross-validation, same student architecture family, input resolution, augmentation, splits, seed set, optimizer, epochs, early stopping, and checkpoint rule. Compare 224 and 448 resolutions. Use class-weighted loss or weighted sampling, never both by default. Run supervised baselines when budget permits. Run four KD cells: MobileNet and MobileViT crossed with logits-only and feature-plus-logits.
 
 ## Models
 
-DINOv2 runs frozen, with teacher classification head trained or a configurable teacher target strategy. Students expose logits and one selected intermediate feature. Feature alignment uses a small projection only when dimensions differ. Exact MobileNet/MobileViT variants remain config values.
+DINOv2 teacher supports frozen-backbone and final-two-block fine-tuning. Default fine-tuning rates are `1e-5` for backbone and `1e-3` for head. Students expose logits and one selected intermediate feature. Feature alignment uses a small projection only when dimensions differ. Exact MobileNet/MobileViT variants remain config values.
 
 ## Loss
 
