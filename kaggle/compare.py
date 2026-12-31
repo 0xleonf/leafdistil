@@ -8,6 +8,13 @@ from sklearn.model_selection import StratifiedKFold
 from sklearn.metrics import accuracy_score, f1_score, classification_report
 from scipy.stats import ttest_rel, wilcoxon
 from train import seed_all, HFDataset, Teacher, Student, kd_loss
+
+def teacher_path(cfg, fold):
+    root = Path(cfg.get("teacher_input_root", "/kaggle/input/cold-dinov2-teachers"))
+    path = root / f"teacher_fold{fold}.pt"
+    if not path.exists():
+        raise FileNotFoundError(f"Missing teacher checkpoint: {path}")
+    return path
 from datasets import load_dataset
 from torchvision import transforms
 
@@ -24,7 +31,7 @@ def main(cfg):
                 for temperature in temps:
                     seed_all(cfg["seed"]+fold); model=Student(student_name,len(classes)).to(device); teacher=None; proj=None
                     if scenario!="from_scratch":
-                        mapping=json.load(open(cfg["teacher_folds_file"])); path=Path(mapping[str(fold)]); path=path if path.exists() else Path("/kaggle/working")/path; teacher=Teacher(cfg["teacher_name"],len(classes),size,str(path)).to(device).eval(); proj=nn.Linear(model.feature_dim,teacher.feature_dim).to(device)
+                        path=teacher_path(cfg,fold); teacher=Teacher(cfg["teacher_name"],len(classes),size,str(path)).to(device).eval(); proj=nn.Linear(model.feature_dim,teacher.feature_dim).to(device)
                     params=list(model.parameters())+([] if proj is None else list(proj.parameters())); opt=torch.optim.AdamW(params,lr=cfg["lr"],weight_decay=cfg["weight_decay"]); best=None; stale=0
                     for epoch in range(cfg["epochs"]):
                         model.train(); losses=[]

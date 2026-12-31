@@ -46,7 +46,18 @@ information across splits.
 
 ## Comparable benchmark
 
-Place five fold checkpoints under `teacher/` and run:
+Upload the five checkpoints as a private Kaggle dataset named
+`cold-dinov2-teachers`. Add that dataset to the notebook. The code reads:
+
+```text
+/kaggle/input/cold-dinov2-teachers/teacher_fold0.pt
+/kaggle/input/cold-dinov2-teachers/teacher_fold1.pt
+/kaggle/input/cold-dinov2-teachers/teacher_fold2.pt
+/kaggle/input/cold-dinov2-teachers/teacher_fold3.pt
+/kaggle/input/cold-dinov2-teachers/teacher_fold4.pt
+```
+
+Then run:
 
 ```python
 !python kaggle/compare.py --config kaggle/config.json
