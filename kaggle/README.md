@@ -1,52 +1,29 @@
 # Kaggle run
 
-1. Enable Kaggle Internet. Dataset is configured as `raw` subset from Hugging Face.
-2. Install dependencies:
+Use one notebook. Enable **GPU** and **Internet**. Teacher checkpoints stay in `/kaggle/working`. Do not upload or move `.pt` files.
+
+Dataset: `rajutester233/COLD_onion_leaf_disease_classification`, subset `raw`, 815 images, 4 classes. Do not use `augmented`.
+
+## 1. Clone
 
 ```python
-!pip install -q -r /kaggle/working/leafdistil/kaggle/requirements.txt
+!git clone https://github.com/0xleonf/leafdistil.git /kaggle/working/leafdistil
+%cd /kaggle/working/leafdistil
 ```
 
-3. Run:
+## 2. Install
 
 ```python
-!python /kaggle/working/leafdistil/kaggle/train.py --config /kaggle/working/leafdistil/kaggle/config.json
+!pip install -q -r kaggle/requirements.txt
 ```
 
-## Teacher workflow
-
-Train DINOv2 once before student distillation:
+## 3. Train teacher
 
 ```python
-!python /kaggle/working/leafdistil/kaggle/train_teacher.py --config /kaggle/working/leafdistil/kaggle/config.json
+!python kaggle/train_teacher.py --config kaggle/config.json
 ```
 
-This fine-tunes the final two DINOv2 blocks with class-weighted loss, stratified
-5-fold validation, augmentation, 30-epoch maximum training, and early stopping.
-It saves:
-
-```text
-/kaggle/working/leafdistil/teacher/teacher.pt
-```
-
-Fold metrics are saved in `teacher_cv.json`. Config supports `224` and `448`
-resolution experiments by changing `image_size`.
-
-Upload `teacher.pt` as a Kaggle dataset. Set `teacher_checkpoint` to its mounted
-path, then run `train.py`. Reuse this teacher checkpoint across every student
-and distillation method.
-
-For a GitHub clone, replace paths with repository paths. Expected default layout:
-`dataset/class_name/image.jpg`. For CSV input, CSV needs `path,label` columns.
-
-Current dataset: `rajutester233/COLD_onion_leaf_disease_classification`.
-It contains 815 raw images and 4 classes. `raw` is intentional: do not mix
-`augmented` rows into validation, because near-duplicate augmentation can leak
-information across splits.
-
-## Comparable benchmark
-
-Teacher training writes checkpoints directly to:
+Writes:
 
 ```text
 /kaggle/working/leafdistil/teacher/teacher_fold0.pt
@@ -54,17 +31,38 @@ Teacher training writes checkpoints directly to:
 /kaggle/working/leafdistil/teacher/teacher_fold2.pt
 /kaggle/working/leafdistil/teacher/teacher_fold3.pt
 /kaggle/working/leafdistil/teacher/teacher_fold4.pt
+/kaggle/working/leafdistil/teacher/splits.json
+/kaggle/working/leafdistil/teacher/teacher_cv.json
 ```
 
-`compare.py` reads that same directory. Do not move the `.pt` files.
-Run teacher training first in the same Kaggle session, then run:
+Check files before students:
+
+```python
+from pathlib import Path
+print(sorted(p.name for p in Path("/kaggle/working/leafdistil/teacher").glob("*")))
+```
+
+## 4. Compare students
 
 ```python
 !python kaggle/compare.py --config kaggle/config.json
 ```
 
-Outputs are `/kaggle/working/leafdistil/comparison.csv` and
-`comparison.md`. The benchmark uses fold N with `teacher_foldN.pt`, and reports
-all six model/scenario combinations plus T=8/12/20 logit KD tests.
+Compares MobileNet and MobileViT across From Scratch, Logit KD (`T=8,12,20`), and Feature KD. Fold N uses only `teacher_foldN.pt`.
 
-Outputs: `benchmark.csv`, `benchmark.json`, and per-run `best.pt` plus `metrics.json`.
+## 5. Read results
+
+```python
+import pandas as pd
+pd.read_csv("/kaggle/working/leafdistil/comparison.csv")
+```
+
+Human summary:
+
+```text
+/kaggle/working/leafdistil/comparison.md
+```
+
+## If the notebook restarts
+
+`/kaggle/working` is cleared. Clone, install, and train the teacher again before `compare.py`.

@@ -6,6 +6,13 @@ Define fair comparison of MobileNet and MobileViT students distilled from DINOv2
 
 ## Requirements
 
+### Requirement: Kaggle run guide
+The Kaggle guide SHALL give one ordered same-session sequence: enable GPU and Internet, clone the repository, install dependencies, train the teacher, then run the student comparison. It SHALL state that teacher checkpoints stay in `/kaggle/working/leafdistil/teacher` and SHALL NOT instruct the user to upload or move `.pt` files for that session.
+
+#### Scenario: First notebook run
+- **WHEN** a user follows the guide from a new Kaggle notebook
+- **THEN** the documented commands SHALL produce `comparison.csv` and `comparison.md` without manual checkpoint placement
+
 ### Requirement: Configurable Kaggle dataset input
 System SHALL accept dataset root, train/validation/test split configuration, class mapping, image size, and loader settings through configuration rather than hard-coded dataset paths.
 

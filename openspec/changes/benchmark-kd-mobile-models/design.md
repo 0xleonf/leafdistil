@@ -22,7 +22,7 @@ Store JSON/CSV metrics and plots per run, then generate `comparison.csv` and `co
 
 ## Kaggle operation
 
-Notebook or CLI entrypoint detects accelerator, writes outputs under `/kaggle/working`, supports resume, and keeps dataset paths in config. Use mixed precision only when device supports it and record setting.
+Kaggle guide is one notebook sequence: clone, install, `train_teacher.py`, then `compare.py`. Teacher artifacts and student reports stay under `/kaggle/working/leafdistil`. Do not document a checkpoint upload step for the same session.
 
 ## Open decisions
 

@@ -18,5 +18,6 @@
 - [x] Add paired statistical tests and significance decisions.
 - [x] Add `comparison.csv` and `comparison.md` with aggregate, per-class, convergence, and resource results.
 - [x] Add end-to-end Kaggle execution guide.
+- [x] Rewrite the Kaggle guide as one same-session notebook sequence.
 - [ ] Validate matrix parity, reproducibility, resume behavior, and failure-safe output handling.
 - [x] Fill dataset-specific configuration after user supplies Kaggle dataset details.
