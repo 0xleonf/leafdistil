@@ -28,7 +28,7 @@ System SHALL run MobileNet and MobileViT students across From Scratch, Logit KD,
 - **THEN** it SHALL produce six student conditions: MobileNet/from_scratch, MobileNet/logit_kd, MobileNet/feature_kd, MobileViT/from_scratch, MobileViT/logit_kd, and MobileViT/feature_kd
 
 ### Requirement: Fold-isolated teacher assignment
-System SHALL require exactly five teacher checkpoints, one per validation fold. Student fold N SHALL load only `teacher_foldN.pt` from the configured Kaggle input directory, and SHALL reject missing, duplicated, or mismatched fold assignments.
+System SHALL require exactly five teacher checkpoints, one per validation fold. Teacher training SHALL save `teacher_foldN.pt` and fold indices under `/kaggle/working/leafdistil/teacher`. Student fold N SHALL load only that saved `teacher_foldN.pt` from the same directory by default, and SHALL reject missing, duplicated, or mismatched fold assignments.
 
 #### Scenario: Leakage prevention
 - **WHEN** student training runs fold N with Logit KD or Feature KD

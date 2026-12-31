@@ -19,7 +19,7 @@
   "weight_decay": 0.0001,
   "temperature": 4.0,
   "temperatures": [8, 12, 20],
-  "teacher_input_root": "/kaggle/input/cold-dinov2-teachers",
+  "teacher_input_root": "/kaggle/working/leafdistil/teacher",
   "alpha_ce": 0.5,
   "beta_kd": 0.5,
   "gamma_feature": 0.2,

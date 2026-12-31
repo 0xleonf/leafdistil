@@ -6,7 +6,7 @@ Greenfield Kaggle-first PyTorch benchmark. Dataset adapter supports image folder
 
 ## Experiment matrix
 
-Use stratified 5-fold cross-validation, with exactly one teacher checkpoint assigned to each fold. Resolve `teacher_foldN.pt` from `teacher_input_root`, defaulting to the read-only Kaggle dataset mount `/kaggle/input/cold-dinov2-teachers`. Compare six cells: MobileNet and MobileViT crossed with From Scratch, Logit KD, and Feature KD. Keep fold indices, preprocessing, seed, and training budget identical. Compare 224 and 448 resolutions. Use class-weighted loss or weighted sampling, never both by default. Sweep logit temperature 8, 12, and 20.
+Use stratified 5-fold cross-validation, with exactly one teacher checkpoint assigned to each fold. Save `teacher_foldN.pt`, `splits.json`, and checkpoint path manifest under `/kaggle/working/leafdistil/teacher`. Distillation reads that same directory through `teacher_output_root`; no manual checkpoint move or Kaggle dataset upload is required inside one session. Compare six cells: MobileNet and MobileViT crossed with From Scratch, Logit KD, and Feature KD. Keep fold indices, preprocessing, seed, and training budget identical. Compare 224 and 448 resolutions. Use class-weighted loss or weighted sampling, never both by default. Sweep logit temperature 8, 12, and 20.
 
 ## Models
 

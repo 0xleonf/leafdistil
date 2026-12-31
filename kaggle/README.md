@@ -46,18 +46,18 @@ information across splits.
 
 ## Comparable benchmark
 
-Upload the five checkpoints as a private Kaggle dataset named
-`cold-dinov2-teachers`. Add that dataset to the notebook. The code reads:
+Teacher training writes checkpoints directly to:
 
 ```text
-/kaggle/input/cold-dinov2-teachers/teacher_fold0.pt
-/kaggle/input/cold-dinov2-teachers/teacher_fold1.pt
-/kaggle/input/cold-dinov2-teachers/teacher_fold2.pt
-/kaggle/input/cold-dinov2-teachers/teacher_fold3.pt
-/kaggle/input/cold-dinov2-teachers/teacher_fold4.pt
+/kaggle/working/leafdistil/teacher/teacher_fold0.pt
+/kaggle/working/leafdistil/teacher/teacher_fold1.pt
+/kaggle/working/leafdistil/teacher/teacher_fold2.pt
+/kaggle/working/leafdistil/teacher/teacher_fold3.pt
+/kaggle/working/leafdistil/teacher/teacher_fold4.pt
 ```
 
-Then run:
+`compare.py` reads that same directory. Do not move the `.pt` files.
+Run teacher training first in the same Kaggle session, then run:
 
 ```python
 !python kaggle/compare.py --config kaggle/config.json

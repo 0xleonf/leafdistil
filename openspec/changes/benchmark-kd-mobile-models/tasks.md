@@ -12,6 +12,7 @@
 - [x] Add aggregate comparison tables and raw result files.
 - [x] Add exact fold-to-teacher mapping and split identity validation.
 - [x] Resolve fold checkpoints from a Kaggle input dataset path.
+- [x] Save teacher fold checkpoints and split indices under `/kaggle/working/leafdistil/teacher` and load them directly for distillation.
 - [x] Add From Scratch, Logit KD, and Feature KD scenario matrix.
 - [x] Add logit temperature sweep for T=8, T=12, and T=20.
 - [x] Add paired statistical tests and significance decisions.

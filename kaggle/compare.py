@@ -9,12 +9,20 @@ from sklearn.metrics import accuracy_score, f1_score, classification_report
 from scipy.stats import ttest_rel, wilcoxon
 from train import seed_all, HFDataset, Teacher, Student, kd_loss
 
+def teacher_root(cfg):
+    return Path(cfg.get("teacher_input_root") or cfg["teacher_output_root"])
+
 def teacher_path(cfg, fold):
-    root = Path(cfg.get("teacher_input_root", "/kaggle/input/cold-dinov2-teachers"))
-    path = root / f"teacher_fold{fold}.pt"
+    path = teacher_root(cfg) / f"teacher_fold{fold}.pt"
     if not path.exists():
         raise FileNotFoundError(f"Missing teacher checkpoint: {path}")
     return path
+
+def fold_splits(cfg, labels):
+    path = teacher_root(cfg) / "splits.json"
+    if path.exists():
+        return [(np.array(x["train"]), np.array(x["valid"])) for x in json.load(open(path))]
+    return list(StratifiedKFold(cfg.get("folds", 5), shuffle=True, random_state=cfg["seed"]).split(np.arange(len(labels)), labels))
 from datasets import load_dataset
 from torchvision import transforms
 
@@ -22,8 +30,8 @@ def main(cfg):
     device=torch.device("cuda" if torch.cuda.is_available() else "cpu"); out=Path(cfg["output_root"]); out.mkdir(parents=True,exist_ok=True)
     ds=load_dataset(cfg["dataset_id"],cfg.get("dataset_config","raw"),split=cfg.get("dataset_split","train")); labels=np.asarray(ds["label"]); classes=ds.features["label"].names
     size=cfg["image_size"]; norm=transforms.Normalize([.485,.456,.406],[.229,.224,.225]); train_tf=transforms.Compose([transforms.Resize((size,size)),transforms.RandomHorizontalFlip(),transforms.RandomVerticalFlip(),transforms.RandomRotation(12),transforms.ColorJitter(.15,.15,.15,.05),transforms.RandomResizedCrop(size,scale=(.85,1)),transforms.ToTensor(),norm]); eval_tf=transforms.Compose([transforms.Resize((size,size)),transforms.ToTensor(),norm])
-    results=[]; skf=StratifiedKFold(5,shuffle=True,random_state=cfg["seed"])
-    for fold,(tr,va) in enumerate(skf.split(np.arange(len(ds)),labels)):
+    results=[]
+    for fold,(tr,va) in enumerate(fold_splits(cfg, labels)):
         train=DataLoader(HFDataset(ds.select(tr.tolist()),train_tf,classes),batch_size=cfg["batch_size"],shuffle=True,num_workers=cfg["workers"]); valid=DataLoader(HFDataset(ds.select(va.tolist()),eval_tf,classes),batch_size=cfg["batch_size"],shuffle=False,num_workers=cfg["workers"])
         for student_name in cfg["students"]:
             for scenario in ["from_scratch","logit_kd","feature_kd"]:

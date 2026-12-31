@@ -44,7 +44,7 @@ def main(cfg):
     out=Path(cfg["teacher_output_root"]); out.mkdir(parents=True,exist_ok=True)
     tf=transforms.Compose([transforms.Resize((cfg["image_size"],cfg["image_size"])),transforms.RandomHorizontalFlip(),transforms.RandomVerticalFlip(),transforms.RandomRotation(12),transforms.ColorJitter(.15,.15,.15,.05),transforms.RandomResizedCrop(cfg["image_size"],scale=(.85,1.0)),transforms.ToTensor(),transforms.Normalize([.485,.456,.406],[.229,.224,.225])])
     ev=transforms.Compose([transforms.Resize((cfg["image_size"],cfg["image_size"])),transforms.ToTensor(),transforms.Normalize([.485,.456,.406],[.229,.224,.225])])
-    splitter=StratifiedKFold(n_splits=cfg["folds"],shuffle=True,random_state=cfg["seed"]); fold_results=[]
+    splitter=StratifiedKFold(n_splits=cfg["folds"],shuffle=True,random_state=cfg["seed"]); fold_results=[]; splits=[]
     for fold,(tr,va) in enumerate(splitter.split(indices,labels)):
       train=DataLoader(HFDataset(ds.select(tr.tolist()),tf),batch_size=cfg["teacher_batch_size"],shuffle=True,num_workers=cfg["workers"],pin_memory=True)
       valid=DataLoader(HFDataset(ds.select(va.tolist()),ev),batch_size=cfg["teacher_batch_size"],shuffle=False,num_workers=cfg["workers"],pin_memory=True)
@@ -64,8 +64,8 @@ def main(cfg):
             best=f1; stale=0; torch.save({"teacher":model.state_dict(),"classes":classes,"config":cfg,"fold":fold,"val_accuracy":acc,"val_macro_f1":f1},out/f"teacher_fold{fold}.pt")
         else: stale+=1
         if stale>=cfg["patience"]: break
-      fold_results.append({"fold":fold,"accuracy":acc,"macro_f1":best})
-    out=Path(cfg["teacher_output_root"]); out.mkdir(parents=True,exist_ok=True); json.dump(fold_results,open(out/"teacher_cv.json","w"),indent=2)
+      fold_results.append({"fold":fold,"accuracy":acc,"macro_f1":best,"checkpoint":str(out/f"teacher_fold{fold}.pt")}); splits.append({"fold":fold,"train":tr.tolist(),"valid":va.tolist()})
+    out=Path(cfg["teacher_output_root"]); out.mkdir(parents=True,exist_ok=True); json.dump(fold_results,open(out/"teacher_cv.json","w"),indent=2); json.dump(splits,open(out/"splits.json","w")); json.dump({str(i):str(out/f"teacher_fold{i}.pt") for i in range(cfg["folds"])},open(out/"folds.json","w"),indent=2)
     best=max(fold_results,key=lambda x:x["macro_f1"]); import shutil; shutil.copy(out/f"teacher_fold{best['fold']}.pt",out/"teacher.pt"); print(f"saved {out/'teacher.pt'}")
 
 if __name__=="__main__":
