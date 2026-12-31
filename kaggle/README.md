@@ -44,4 +44,16 @@ It contains 815 raw images and 4 classes. `raw` is intentional: do not mix
 `augmented` rows into validation, because near-duplicate augmentation can leak
 information across splits.
 
+## Comparable benchmark
+
+Place five fold checkpoints under `teacher/` and run:
+
+```python
+!python kaggle/compare.py --config kaggle/config.json
+```
+
+Outputs are `/kaggle/working/leafdistil/comparison.csv` and
+`comparison.md`. The benchmark uses fold N with `teacher_foldN.pt`, and reports
+all six model/scenario combinations plus T=8/12/20 logit KD tests.
+
 Outputs: `benchmark.csv`, `benchmark.json`, and per-run `best.pt` plus `metrics.json`.

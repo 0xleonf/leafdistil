@@ -21,11 +21,25 @@ System SHALL support stratified 5-fold cross-validation for teacher and student 
 - **THEN** every fold SHALL expose validation results for that class when mathematically possible, and aggregate macro-F1 SHALL include fold variability
 
 ### Requirement: Controlled experiment matrix
-System SHALL run MobileNet and MobileViT students across logits-only and feature-plus-logits distillation using identical data, seed, augmentation, optimizer budget, stopping rule, and evaluation protocol.
+System SHALL run MobileNet and MobileViT students across From Scratch, Logit KD, and Feature KD using identical data, seed, augmentation, optimizer budget, stopping rule, and evaluation protocol.
 
 #### Scenario: Complete comparison
 - **WHEN** benchmark starts
-- **THEN** it SHALL produce four student conditions: MobileNet/logits, MobileNet/feature-plus-logits, MobileViT/logits, and MobileViT/feature-plus-logits
+- **THEN** it SHALL produce six student conditions: MobileNet/from_scratch, MobileNet/logit_kd, MobileNet/feature_kd, MobileViT/from_scratch, MobileViT/logit_kd, and MobileViT/feature_kd
+
+### Requirement: Fold-isolated teacher assignment
+System SHALL require exactly five teacher checkpoints, one per validation fold. Student fold N SHALL load only `teacher_foldN.pt`, and SHALL reject missing, duplicated, or mismatched fold assignments.
+
+#### Scenario: Leakage prevention
+- **WHEN** student training runs fold N with Logit KD or Feature KD
+- **THEN** it SHALL load `teacher_foldN.pt` only and SHALL not load checkpoints from other folds
+
+### Requirement: Split identity
+Teacher and student workflows SHALL use identical fold indices, random seed, class mapping, and preprocessing for each fold. Fold metadata SHALL include dataset identifier, subset, split, seed, train indices, validation indices, and checksum or equivalent identity.
+
+#### Scenario: Split mismatch
+- **WHEN** student fold metadata differs from teacher fold metadata
+- **THEN** system SHALL stop before training with an actionable mismatch error
 
 ### Requirement: DINOv2 teacher
 System SHALL support a DINOv2 teacher trained for the target multi-class dataset, and SHALL expose pretrained model identifier, teacher checkpoint, feature layer, preprocessing, output dimension, and freeze policy in configuration.
@@ -67,13 +81,24 @@ Saved teacher checkpoint SHALL contain model state, pretrained model identifier,
 - **THEN** system SHALL fail before training with an actionable compatibility error
 
 ### Requirement: Distillation losses
-Logits-only SHALL combine supervised cross-entropy with temperature-scaled softened teacher/student logits. Feature-plus-logits SHALL add a configured feature alignment loss after projection when feature dimensions differ.
+Logit KD SHALL combine supervised cross-entropy with temperature-scaled softened teacher/student logits. Feature KD SHALL align projected teacher CLS features and student final features using configurable MSE or cosine loss, with supervised cross-entropy. Logit KD temperature SHALL support values 8, 12, and 20.
 
 #### Scenario: Variant selection
 - **WHEN** user selects logits-only
 - **THEN** no feature alignment loss SHALL affect optimization
 - **WHEN** user selects feature-plus-logits
 - **THEN** feature loss weight, layer, projection, and normalization SHALL be recorded in run metadata
+
+#### Scenario: High-temperature logit KD
+- **WHEN** temperature sweep is enabled
+- **THEN** system SHALL run and report T=8, T=12, and T=20 without changing fold assignments or student training budgets
+
+### Requirement: Teacher inference safety
+For every KD batch, teacher SHALL be in evaluation mode, teacher parameters SHALL be frozen, and teacher forward passes SHALL execute inside `torch.no_grad()`.
+
+#### Scenario: KD training batch
+- **WHEN** student processes a KD batch
+- **THEN** teacher SHALL produce targets without gradients or optimizer updates
 
 ### Requirement: Imbalance handling
 Training SHALL support class-weighted cross-entropy and weighted sampling as configurable alternatives. Evaluation SHALL retain unweighted accuracy and macro-F1.
@@ -95,6 +120,23 @@ Teacher and student workflows SHALL default to 30 epochs and support early stopp
 #### Scenario: No improvement
 - **WHEN** macro-F1 does not improve for configured patience
 - **THEN** training SHALL stop and retain the best checkpoint and epoch metadata
+
+### Requirement: Student logging and checkpoints
+Every fold and scenario SHALL record train/validation loss, accuracy, macro-F1, per-class F1, epoch, learning rate, and best epoch. System SHALL save best student checkpoint selected by validation macro-F1.
+
+### Requirement: Comparable report artifact
+System SHALL generate one machine-readable and one human-readable comparison report containing one row per model, scenario, fold, and KD temperature. Report SHALL include mean ± standard deviation for macro-F1 and accuracy, per-class F1 summaries, best epoch, convergence metrics, parameters, latency, and memory.
+
+#### Scenario: No log inspection
+- **WHEN** all folds finish
+- **THEN** user SHALL identify every MobileNet/MobileViT scenario and aggregate result from `comparison.csv` and `comparison.md` without reading training logs
+
+### Requirement: Statistical comparison
+System SHALL perform paired statistical tests across the same five folds for Scratch versus each KD method and Logit KD versus Feature KD, using paired t-test or Wilcoxon signed-rank test. Report SHALL include test name, metric, sample count, statistic, p-value, and significance decision at alpha 0.05.
+
+#### Scenario: Significance result
+- **WHEN** five paired fold scores exist
+- **THEN** report SHALL include p-values and SHALL not label gains statistically significant when p-value is at least 0.05
 
 ### Requirement: Resolution comparison
 System SHALL support 224×224 and 448×448 input resolutions as separate reproducible benchmark configurations, recording resolution and resource metrics for every run.

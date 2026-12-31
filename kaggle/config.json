@@ -18,6 +18,8 @@
   "lr": 0.0003,
   "weight_decay": 0.0001,
   "temperature": 4.0,
+  "temperatures": [8, 12, 20],
+  "teacher_folds_file": "teacher/folds.json",
   "alpha_ce": 0.5,
   "beta_kd": 0.5,
   "gamma_feature": 0.2,
