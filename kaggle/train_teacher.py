@@ -50,7 +50,7 @@ def main(cfg):
       valid=DataLoader(HFDataset(ds.select(va.tolist()),ev),batch_size=cfg["teacher_batch_size"],shuffle=False,num_workers=cfg["workers"],pin_memory=True)
       model=DinoTeacher(cfg["teacher_name"],len(classes),cfg.get("teacher_freeze_policy","backbone")).to(device)
       counts=np.bincount(labels[tr],minlength=len(classes)); weights=torch.tensor(len(tr)/(len(classes)*np.maximum(counts,1)),dtype=torch.float32,device=device)
-      opt=torch.optim.AdamW([{"params":[p for p in model.backbone.parameters() if p.requires_grad],"lr":cfg["teacher_backbone_lr"]},{"params":model.head.parameters(),"lr":cfg["teacher_head_lr"]},weight_decay=cfg["weight_decay"])
+      opt=torch.optim.AdamW([{"params":[p for p in model.backbone.parameters() if p.requires_grad],"lr":cfg["teacher_backbone_lr"]},{"params":model.head.parameters(),"lr":cfg["teacher_head_lr"]}],weight_decay=cfg["weight_decay"])
       best=-1; stale=0
       for epoch in range(cfg["teacher_epochs"]):
         model.train()
