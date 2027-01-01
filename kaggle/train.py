@@ -78,12 +78,12 @@ class Teacher(nn.Module):
 
 class Student(nn.Module):
     def __init__(self,name,n_classes):
-        super().__init__(); self.net=timm.create_model(name,pretrained=True,num_classes=n_classes,global_pool="avg")
-        self.feature_dim=self.net.num_features
+        super().__init__(); self.net=timm.create_model(name,pretrained=True,num_classes=n_classes)
+        self.feature_dim=self.net.get_classifier().in_features
     def forward(self,x):
-        f=self.net.forward_features(x)
-        if f.ndim==4: f=f.mean((2,3))
-        return self.net.fc(f) if hasattr(self.net,"fc") else self.net.classifier(f), f
+        pre=self.net.forward_head(self.net.forward_features(x), pre_logits=True)
+        if pre.ndim>2: pre=pre.flatten(1)
+        return self.net.get_classifier()(pre), pre
 
 def kd_loss(sl,tl,y,sf,tf,method,cfg,proj):
     ce=nn.functional.cross_entropy(sl,y); T=cfg["temperature"]

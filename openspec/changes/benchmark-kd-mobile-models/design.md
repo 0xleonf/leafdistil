@@ -10,7 +10,7 @@ Use stratified 5-fold cross-validation, with exactly one teacher checkpoint assi
 
 ## Models
 
-DINOv2 teacher supports frozen-backbone and final-two-block fine-tuning. Default fine-tuning rates are `1e-5` for backbone and `1e-3` for head. Students expose logits and final features. Feature KD uses a projection plus MSE or cosine alignment. Teacher stays eval/no-grad during KD. Exact MobileNet/MobileViT variants remain config values.
+DINOv2 teacher supports frozen-backbone and final-two-block fine-tuning. Default fine-tuning rates are `1e-5` for backbone and `1e-3` for head. Students expose logits and the pre-classifier features produced by each timm model's own `forward_head`. Do not replace that head with manual global pooling. Feature KD uses a projection plus MSE or cosine alignment. Teacher stays eval/no-grad during KD. Exact MobileNet/MobileViT variants remain config values.
 
 ## Loss
 

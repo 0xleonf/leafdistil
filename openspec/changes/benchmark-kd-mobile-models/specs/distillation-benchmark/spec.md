@@ -88,7 +88,7 @@ Saved teacher checkpoint SHALL contain model state, pretrained model identifier,
 - **THEN** system SHALL fail before training with an actionable compatibility error
 
 ### Requirement: Distillation losses
-Logit KD SHALL combine supervised cross-entropy with temperature-scaled softened teacher/student logits. Feature KD SHALL align projected teacher CLS features and student final features using configurable MSE or cosine loss, with supervised cross-entropy. Logit KD temperature SHALL support values 8, 12, and 20.
+Student logits SHALL come from the architecture's own classification head, and student features used for Feature KD SHALL be that head's input. Logit KD SHALL combine supervised cross-entropy with temperature-scaled softened teacher/student logits. Feature KD SHALL align projected teacher CLS features and student final features using configurable MSE or cosine loss, with supervised cross-entropy. Logit KD temperature SHALL support values 8, 12, and 20.
 
 #### Scenario: Variant selection
 - **WHEN** user selects logits-only
