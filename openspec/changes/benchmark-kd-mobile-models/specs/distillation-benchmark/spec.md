@@ -81,7 +81,7 @@ Teacher-training workflow SHALL support fine-tuning the final two DINOv2 transfo
 - **THEN** teacher parameters SHALL receive no gradients and teacher outputs SHALL be used only for configured distillation targets
 
 ### Requirement: Teacher checkpoint contract
-Saved teacher checkpoint SHALL contain model state, pretrained model identifier, class names and ordering, input preprocessing, feature dimension, training configuration, seed, and validation metrics. Student workflow SHALL validate class count and class ordering before loading it.
+Saved teacher checkpoint SHALL contain model state, pretrained model identifier, class names and ordering, input preprocessing, feature dimension, training configuration, seed, and validation metrics. Student workflow SHALL validate class count and class ordering before loading it. Student loading SHALL accept backbone weights saved under either `backbone.` or `net.` without retraining.
 
 #### Scenario: Incompatible checkpoint
 - **WHEN** checkpoint class mapping differs from dataset class mapping

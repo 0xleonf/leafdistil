@@ -68,7 +68,9 @@ class Teacher(nn.Module):
         super().__init__(); self.processor=AutoImageProcessor.from_pretrained(name); self.net=AutoModel.from_pretrained(name)
         dim=self.net.config.hidden_size; self.head=nn.Linear(dim,n_classes); self.feature_dim=dim; self.image_size=image_size
         if checkpoint:
-            state=torch.load(checkpoint,map_location="cpu"); self.load_state_dict(state["teacher"] if "teacher" in state else state)
+            state=torch.load(checkpoint,map_location="cpu"); weights=state["teacher"] if isinstance(state, dict) and "teacher" in state else state
+            weights={(k.replace("backbone.","net.",1) if k.startswith("backbone.") else k):v for k,v in weights.items()}
+            self.load_state_dict(weights)
         elif n_classes:
             raise ValueError("Set teacher_checkpoint to a DINOv2 classifier checkpoint; random teacher logits are invalid.")
         for p in self.net.parameters(): p.requires_grad=False

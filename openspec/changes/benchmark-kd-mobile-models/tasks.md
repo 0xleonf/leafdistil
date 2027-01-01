@@ -3,6 +3,7 @@
 - [x] Add project dependency and configuration files for Kaggle/PyTorch runs.
 - [x] Add dataset adapters for image-folder and manifest layouts with validation and deterministic splits.
 - [x] Add DINOv2 teacher loader, freezing, and feature extraction.
+- [x] Load teacher checkpoints saved with either `backbone.` or `net.` weight names.
 - [x] Add DINOv2 target-task teacher training workflow and checkpoint contract.
 - [x] Add MobileNet and MobileViT student factories with logits and feature outputs.
 - [x] Use each student model's own classification head instead of manual pooled features.
