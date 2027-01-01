@@ -35,7 +35,7 @@ def main(cfg):
         train=DataLoader(HFDataset(ds.select(tr.tolist()),train_tf,classes),batch_size=cfg["batch_size"],shuffle=True,num_workers=cfg["workers"]); valid=DataLoader(HFDataset(ds.select(va.tolist()),eval_tf,classes),batch_size=cfg["batch_size"],shuffle=False,num_workers=cfg["workers"])
         for student_name in cfg["students"]:
             for scenario in ["from_scratch","logit_kd","feature_kd"]:
-                temps=cfg.get("temperatures",[cfg["temperature"]]) if scenario=="logit_kd" else [None]
+                temps=cfg.get("temperatures",[cfg["temperature"]]) if scenario=="logit_kd" else [cfg["temperature"]]
                 for temperature in temps:
                     seed_all(cfg["seed"]+fold); model=Student(student_name,len(classes)).to(device); teacher=None; proj=None
                     if scenario!="from_scratch":

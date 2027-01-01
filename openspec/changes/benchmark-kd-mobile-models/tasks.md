@@ -17,6 +17,7 @@
 - [x] Save teacher fold checkpoints and split indices under `/kaggle/working/leafdistil/teacher` and load them directly for distillation.
 - [x] Add From Scratch, Logit KD, and Feature KD scenario matrix.
 - [x] Add logit temperature sweep for T=8, T=12, and T=20.
+- [x] Keep Feature KD on the configured positive temperature instead of null.
 - [x] Add paired statistical tests and significance decisions.
 - [x] Add `comparison.csv` and `comparison.md` with aggregate, per-class, convergence, and resource results.
 - [x] Add end-to-end Kaggle execution guide.
